@@ -2336,6 +2336,24 @@
             renderHUD();
         }
 
+        // 终极技提示行：能量不足时灰字显示进度，满 20 时高亮闪烁并提示按键
+        function drawUltimateHint(p, keyName, x, y, align) {
+            CTX.textAlign = align;
+            CTX.font = 'bold 14px "Courier New"';
+            if (p.energy >= ENERGY_MAX) {
+                const blinkOn = Math.floor(gameTime * 6) % 2 === 0;   // 约 3Hz 闪烁
+                CTX.fillStyle = blinkOn ? '#ffdd00' : '#ffffff';
+                CTX.shadowColor = '#ffaa00';
+                CTX.shadowBlur = blinkOn ? 16 : 6;
+                CTX.fillText('⚡ 终极技(' + keyName + '): 就绪 按 ' + keyName + ' 清屏!', x, y);
+                CTX.shadowBlur = 0;
+                CTX.fillStyle = align === 'left' ? '#00aaff' : '#ff6600';   // 恢复后续行用的颜色
+            } else {
+                CTX.fillStyle = '#666666';
+                CTX.fillText('终极技(' + keyName + '): 能量 ' + p.energy + '/' + ENERGY_MAX, x, y);
+            }
+        }
+
         function renderHUD() {
             CTX.save();
             CTX.font = 'bold 16px "Courier New"';
@@ -2480,23 +2498,10 @@
                 CTX.shadowBlur = 0;
             }
             
-            // 能量满提示：终极技就绪
-            CTX.textAlign = 'center';
-            if (isCoopMode) {
-                // 双人模式：分别显示
-                CTX.font = 'bold 12px "Courier New"';
-                const p1Ready = players[0] && players[0].alive && players[0].energy >= ENERGY_MAX;
-                CTX.fillStyle = p1Ready ? '#ffdd00' : '#444444';
-                CTX.fillText(p1Ready ? '⚡ P1 终极技就绪!' : 'P1 终极技 (C)', 15 + 220/2, 64);
-                const p2Ready = players[1] && players[1].alive && players[1].energy >= ENERGY_MAX;
-                CTX.fillStyle = p2Ready ? '#ffdd00' : '#444444';
-                CTX.fillText(p2Ready ? '⚡ P2 终极技就绪!' : 'P2 终极技 (.)', W - 15 - 220/2, 64);
-            }
+            // 技能冷却 + 终极技提示（左下角 P1 / 右下角 P2）
+            // 三行：护盾 / 翻滚 / 终极技；终极技在能量满 20 时闪烁并显示按键
             CTX.textAlign = 'left';
-            
-            // 技能冷却（左下角）
-            CTX.textAlign = 'left';
-            let y = H - 80;
+            let y = H - 116;
             
             // P1冷却
             if (p1) {
@@ -2511,10 +2516,13 @@
                 const dodgeReady = p1.dodgeCD <= 0;
                 CTX.fillStyle = dodgeReady ? '#44ff44' : '#ffaa00';
                 CTX.fillText('翻滚(V): ' + (dodgeReady ? '就绪' : p1.dodgeCD.toFixed(1) + 's'), 15, y); y += 18;
+                
+                drawUltimateHint(p1, 'C', 15, y, 'left');
+                y += 18;
             }
             
             // P2冷却
-            y = H - 80;
+            y = H - 116;
             if (p2) {
                 CTX.textAlign = 'right';
                 CTX.fillStyle = '#ff6600';
@@ -2528,6 +2536,9 @@
                 const dodgeReady = p2.dodgeCD <= 0;
                 CTX.fillStyle = dodgeReady ? '#44ff44' : '#ffaa00';
                 CTX.fillText('翻滚(/): ' + (dodgeReady ? '就绪' : p2.dodgeCD.toFixed(1) + 's'), W - 15, y); y += 18;
+                
+                drawUltimateHint(p2, '.', W - 15, y, 'right');
+                y += 18;
             }
             
             // BOSS HP条
