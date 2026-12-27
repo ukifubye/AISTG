@@ -279,6 +279,29 @@
     ok('调试键 1 默认不生效', upgradeState === 'none', 'upgradeState=' + upgradeState);
   }
 
+  // ---------- 15. HUD：终极技提示行（含按键名 + 能量满时闪烁） ----------
+  {
+    const ps = fresh();
+    const p = ps[0];
+    const seen = [];
+    const orig = CTX.fillText;
+    CTX.fillText = function (text, x, y) {
+      if (String(text).includes('终极技')) seen.push({ t: String(text), c: CTX.fillStyle, b: Math.round(CTX.shadowBlur) });
+      return orig.call(CTX, text, x, y);
+    };
+    p.energy = 7; gameTime = 0.10; render();
+    const idle = seen.pop() || {};
+    p.energy = 20; gameTime = 0.10; render();
+    const on = seen.pop() || {};
+    p.energy = 20; gameTime = 0.30; render();
+    const off = seen.pop() || {};
+    CTX.fillText = orig;
+    ok('HUD 底部有终极技提示行（含按键名与能量进度）', String(idle.t || '').includes('终极技(C)') && String(idle.t || '').includes('7/20'), idle.t || '未绘制');
+    ok('能量满 20 时高亮并闪烁（两个时刻颜色不同）',
+       String(on.t || '').includes('就绪') && on.b > 0 && on.c !== off.c,
+       `${on.t || ''} / ${on.c} vs ${off.c}`);
+  }
+
   // ---------- 汇总 ----------
   const pass = results.filter(r => r.ok).length;
   console.table(results.map(r => ({ 结果: r.ok ? '✅ PASS' : '❌ FAIL', 用例: r.name, 详情: r.detail })));
